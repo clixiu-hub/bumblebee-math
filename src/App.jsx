@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  CalendarCheck,
   LayoutGrid,
   Sparkles,
   Clock,
@@ -9,14 +8,13 @@ import {
   Upload,
   GraduationCap,
 } from 'lucide-react';
-import DailyBuzzView from './components/DailyBuzzView';
 import PracticeStudioView from './components/PracticeStudioView';
 import MistakeCoachView from './components/MistakeCoachView';
 import MockExamView from './components/MockExamView';
 import { loadStore, saveStore } from './utils/storage';
 import { GRADES_BY_NUM } from './data/taxonomy';
 
-const VALID_VIEWS = ['daily', 'practice', 'mistakes', 'mock'];
+const VALID_VIEWS = ['practice', 'mistakes', 'mock'];
 
 function parseHash() {
   try {
@@ -25,7 +23,7 @@ function parseHash() {
   } catch {
     // ignore
   }
-  return 'daily';
+  return 'practice';
 }
 
 export default function App() {
@@ -69,105 +67,107 @@ export default function App() {
         return { ...prev, currentGrade: g };
       });
       const meta = GRADES_BY_NUM[g];
-      showToast(`Switched active level to ${meta.label} · ${meta.title}`);
+      showToast(`Active level set to ${meta.label} · ${meta.title}`);
     },
     [showToast]
   );
 
-  const handleRecordAnswer = useCallback((problem, selectedIndex, isCorrect) => {
-    setStore((prev) => {
-      const existing = prev.attempts[problem.id];
-      const earnedStar = isCorrect && existing?.status !== 'correct' ? 1 : 0;
+  const handleRecordAnswer = useCallback(
+    (problem, selectedIndex, isCorrect) => {
+      setStore((prev) => {
+        const existing = prev.attempts[problem.id];
+        const earnedStar = isCorrect && existing?.status !== 'correct' ? 1 : 0;
 
-      const nextAttempts = {
-        ...prev.attempts,
-        [problem.id]: {
-          status: isCorrect ? 'correct' : 'wrong',
-          tries: (existing?.tries || 0) + 1,
-          selectedIndex,
-          topic: problem.topic,
-          difficulty: problem.difficulty,
-          grade: problem.grade || 4,
-          skillId: problem.skillId,
-          source: problem.source,
-          examLabel: problem.examLabel,
-          title: problem.title,
-          updatedAt: Date.now(),
-        },
-      };
+        const nextAttempts = {
+          ...prev.attempts,
+          [problem.id]: {
+            status: isCorrect ? 'correct' : 'wrong',
+            tries: (existing?.tries || 0) + 1,
+            selectedIndex,
+            topic: problem.topic,
+            difficulty: problem.difficulty,
+            grade: problem.grade || 4,
+            skillId: problem.skillId,
+            source: problem.source,
+            examLabel: problem.examLabel,
+            title: problem.title,
+            updatedAt: Date.now(),
+          },
+        };
 
-      let nextMistakes = [...prev.mistakes];
-      if (!isCorrect) {
-        const mistakeKey = problem.basedOnId || problem.id;
-        const foundIdx = nextMistakes.findIndex(
-          (m) => m.id === mistakeKey || m.problem.id === problem.id
-        );
-        if (foundIdx >= 0) {
-          nextMistakes[foundIdx] = {
-            ...nextMistakes[foundIdx],
-            wrongChoice: selectedIndex,
-            missedAt: Date.now(),
-            twinStreak: 0,
-            mastered: false,
-          };
-        } else {
-          nextMistakes.unshift({
-            id: mistakeKey,
-            problem,
-            wrongChoice: selectedIndex,
-            missedAt: Date.now(),
-            twinStreak: 0,
-            mastered: false,
-          });
+        let nextMistakes = [...prev.mistakes];
+        if (!isCorrect) {
+          const mistakeKey = problem.basedOnId || problem.id;
+          const foundIdx = nextMistakes.findIndex(
+            (m) => m.id === mistakeKey || m.problem.id === problem.id
+          );
+          if (foundIdx >= 0) {
+            nextMistakes[foundIdx] = {
+              ...nextMistakes[foundIdx],
+              wrongChoice: selectedIndex,
+              missedAt: Date.now(),
+              twinStreak: 0,
+              mastered: false,
+            };
+          } else {
+            nextMistakes.unshift({
+              id: mistakeKey,
+              problem,
+              wrongChoice: selectedIndex,
+              missedAt: Date.now(),
+              twinStreak: 0,
+              mastered: false,
+            });
+          }
         }
-      }
 
-      return {
-        ...prev,
-        honeyStars: prev.honeyStars + earnedStar,
-        attempts: nextAttempts,
-        mistakes: nextMistakes,
-      };
-    });
-  }, []);
-
-  const handleRecordTwinDrillResult = useCallback((mistakeId, isCorrect) => {
-    setStore((prev) => {
-      let bonusStars = 0;
-      const nextMistakes = prev.mistakes.map((m) => {
-        if (m.id !== mistakeId) return m;
-        const nextStreak = isCorrect ? (m.twinStreak || 0) + 1 : 0;
-        const nowMastered = nextStreak >= 2;
-        if (nowMastered && !m.mastered) bonusStars = 3;
         return {
-          ...m,
-          twinStreak: nextStreak,
-          mastered: m.mastered || nowMastered,
-          masteredAt: nowMastered ? Date.now() : m.masteredAt,
+          ...prev,
+          honeyStars: prev.honeyStars + earnedStar,
+          attempts: nextAttempts,
+          mistakes: nextMistakes,
         };
       });
-      return {
-        ...prev,
-        honeyStars: prev.honeyStars + bonusStars,
-        mistakes: nextMistakes,
-      };
-    });
-  }, []);
 
-  const handleSaveDailySet = useCallback((dailyKey, payload) => {
-    setStore((prev) => {
-      const wasDone = Boolean(prev.dailySets?.[dailyKey]?.completed);
-      const bonus = payload.completed && !wasDone ? 5 : 0;
-      return {
-        ...prev,
-        honeyStars: prev.honeyStars + bonus,
-        dailySets: {
-          ...prev.dailySets,
-          [dailyKey]: payload,
-        },
-      };
-    });
-  }, []);
+      if (!isCorrect) {
+        showToast('Saved to Mistake Coach — try a Similar Question!');
+      }
+    },
+    [showToast]
+  );
+
+  const handleRecordTwinDrillResult = useCallback(
+    (mistakeId, isCorrect) => {
+      let becameMastered = false;
+      setStore((prev) => {
+        let bonusStars = 0;
+        const nextMistakes = prev.mistakes.map((m) => {
+          if (m.id !== mistakeId) return m;
+          const nextStreak = isCorrect ? (m.twinStreak || 0) + 1 : 0;
+          const nowMastered = nextStreak >= 2;
+          if (nowMastered && !m.mastered) {
+            bonusStars = 3;
+            becameMastered = true;
+          }
+          return {
+            ...m,
+            twinStreak: nextStreak,
+            mastered: m.mastered || nowMastered,
+            masteredAt: nowMastered ? Date.now() : m.masteredAt,
+          };
+        });
+        return {
+          ...prev,
+          honeyStars: prev.honeyStars + bonusStars,
+          mistakes: nextMistakes,
+        };
+      });
+      if (becameMastered) {
+        showToast('Pattern Mastered! +3 Honey Stars!');
+      }
+    },
+    [showToast]
+  );
 
   const handleSaveMockResult = useCallback((result) => {
     setStore((prev) => ({
@@ -219,7 +219,7 @@ export default function App() {
           <button
             type="button"
             className="brand-lockup"
-            onClick={() => navigate('daily')}
+            onClick={() => navigate('practice')}
           >
             <img
               src="./apple-touch-icon.png"
@@ -233,15 +233,6 @@ export default function App() {
           </button>
 
           <nav className="main-nav" aria-label="Primary navigation">
-            <button
-              type="button"
-              id="nav-daily"
-              className={`nav-tab ${view === 'daily' ? 'active' : ''}`}
-              onClick={() => navigate('daily')}
-            >
-              <CalendarCheck size={16} />
-              <span>Daily Buzz</span>
-            </button>
             <button
               type="button"
               id="nav-practice"
@@ -278,7 +269,7 @@ export default function App() {
             <button
               type="button"
               className="grade-header-pill"
-              title="Active grade level — click to explore Grades 4–8"
+              title="Active grade level — click to switch Grades 4–8"
               onClick={() => navigate('practice')}
               style={{
                 backgroundColor: currentGradeMeta?.bgTint,
@@ -298,20 +289,13 @@ export default function App() {
       </header>
 
       <main className="app-main">
-        {view === 'daily' && (
-          <DailyBuzzView
-            store={store}
-            onSelectGrade={handleSelectGrade}
-            onRecordAnswer={handleRecordAnswer}
-            onSaveDailySet={handleSaveDailySet}
-            onNavigate={navigate}
-          />
-        )}
         {view === 'practice' && (
           <PracticeStudioView
             store={store}
             onSelectGrade={handleSelectGrade}
             onRecordAnswer={handleRecordAnswer}
+            onRecordTwinDrillResult={handleRecordTwinDrillResult}
+            onNavigate={navigate}
           />
         )}
         {view === 'mistakes' && (
@@ -335,7 +319,8 @@ export default function App() {
         <div className="footer-inner">
           <div className="footer-note">
             Bumble Bee Math · AMC 8 Studio — 71 past AMC 8 problems (2019–2024) grouped by Grades
-            4–8 &amp; verified Similar Twin generator. Progress saves locally in this browser.
+            4–8 &amp; verified Similar Question generator. Progress saves automatically in this
+            browser.
           </div>
           <div className="footer-actions">
             <button type="button" className="footer-link-btn" onClick={handleExportProgress}>

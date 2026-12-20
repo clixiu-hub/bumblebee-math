@@ -184,8 +184,9 @@ export default function MistakeCoachView({
               <Trophy size={28} className="green-icon" />
               <h3>Your Mistake Notebook is spotless!</h3>
               <p>
-                Whenever she misses a question in Daily Buzz, Topics, or a Mock Exam, it lands right
-                here with instant Similar Twin drills to turn mistakes into strengths.
+                Whenever she misses a question in Grades &amp; Topics or a Mock Exam, it is saved
+                right here automatically with unlimited Similar Question drills to turn mistakes
+                into strengths.
               </p>
               <button
                 type="button"

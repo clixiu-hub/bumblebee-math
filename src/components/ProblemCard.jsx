@@ -21,6 +21,7 @@ export default function ProblemCard({
   initialSubmitted = false,
   onSubmitAnswer,
   onGenerateSimilar,
+  onOpenMistakes,
   onNext,
   nextLabel = 'Next Question',
   badgeExtra = null,
@@ -270,7 +271,7 @@ export default function ProblemCard({
                 onClick={() => onGenerateSimilar(problem)}
               >
                 <Sparkles size={16} />
-                Practice a Similar Twin Now
+                Practice a Similar Question Now
               </button>
             )}
             {isCorrect && !hideSimilarButton && onGenerateSimilar && (
@@ -280,13 +281,18 @@ export default function ProblemCard({
                 onClick={() => onGenerateSimilar(problem)}
               >
                 <Sparkles size={15} />
-                Try Another Similar Twin
+                Try Another Similar Question
               </button>
             )}
             {isWrong && (
               <button type="button" className="ghost-btn" onClick={handleTryAgain}>
                 <RotateCcw size={15} />
                 Retry This One
+              </button>
+            )}
+            {isWrong && onOpenMistakes && (
+              <button type="button" className="ghost-btn" onClick={onOpenMistakes}>
+                Open Mistake Coach →
               </button>
             )}
             {onNext && (

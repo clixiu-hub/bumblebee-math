@@ -7,6 +7,8 @@ import {
   Shuffle,
   Layers,
   Filter,
+  Target,
+  ArrowRight,
 } from 'lucide-react';
 import ProblemCard from './ProblemCard';
 import GradePathBar from './GradePathBar';
@@ -14,15 +16,21 @@ import { TOPICS, DIFFICULTIES, GRADES_BY_NUM } from '../data/taxonomy';
 import { PAST_PROBLEMS } from '../data/pastProblems';
 import { generateSimilarProblem, generateForFilter } from '../data/similarGenerator';
 
-export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswer }) {
+export default function PracticeStudioView({
+  store,
+  onSelectGrade,
+  onRecordAnswer,
+  onRecordTwinDrillResult,
+  onNavigate,
+}) {
   const [selectedGrade, setSelectedGrade] = useState(store.currentGrade || 4);
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [selectedDiff, setSelectedDiff] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'unsolved' | 'missed'
   const [activeProblem, setActiveProblem] = useState(null);
+  const [activeMistakeId, setActiveMistakeId] = useState(null);
   const [generatedHistory, setGeneratedHistory] = useState([]);
 
-  // Keep synced when user levels up from header/banner
   useEffect(() => {
     setSelectedGrade(store.currentGrade || 4);
   }, [store.currentGrade]);
@@ -30,6 +38,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
   const handleGradeChange = (gradeOrAll, opts = {}) => {
     setSelectedGrade(gradeOrAll);
     setActiveProblem(null);
+    setActiveMistakeId(null);
     if (gradeOrAll !== 'all' && (opts.setAsCurrent || Number(gradeOrAll) !== store.currentGrade)) {
       onSelectGrade(Number(gradeOrAll));
     }
@@ -60,6 +69,11 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
     return PAST_PROBLEMS.filter((p) => store.attempts?.[p.id]?.status === 'correct').length;
   }, [store.attempts]);
 
+  const activeMistakeEntry = useMemo(() => {
+    if (!activeMistakeId) return null;
+    return (store.mistakes || []).find((m) => m.id === activeMistakeId) || null;
+  }, [activeMistakeId, store.mistakes]);
+
   const handleGenerateFresh = (baseProblem = null) => {
     const next = baseProblem
       ? generateSimilarProblem(baseProblem)
@@ -69,8 +83,24 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
           difficulty: selectedDiff,
           avoidSkillId: activeProblem?.skillId,
         });
+    if (baseProblem) {
+      const mKey = baseProblem.basedOnId || baseProblem.id;
+      const isInMistakes = (store.mistakes || []).some((m) => m.id === mKey && !m.mastered);
+      setActiveMistakeId(isInMistakes ? mKey : null);
+    } else {
+      setActiveMistakeId(null);
+    }
     setGeneratedHistory((prev) => [next, ...prev.slice(0, 19)]);
     setActiveProblem(next);
+  };
+
+  const handleAnswerInStudio = (prob, selectedIndex, isCorrect) => {
+    onRecordAnswer(prob, selectedIndex, isCorrect);
+    if (!isCorrect) {
+      setActiveMistakeId(prob.basedOnId || prob.id);
+    } else if (prob.source === 'generated' && activeMistakeId && onRecordTwinDrillResult) {
+      onRecordTwinDrillResult(activeMistakeId, true);
+    }
   };
 
   const handleNextInStudio = () => {
@@ -79,9 +109,12 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
       const idx = filteredPast.findIndex((p) => p.id === activeProblem.id);
       if (idx >= 0 && idx < filteredPast.length - 1) {
         setActiveProblem(filteredPast[idx + 1]);
+        setActiveMistakeId(null);
         return;
       }
       handleGenerateFresh();
+    } else if (activeMistakeEntry && !activeMistakeEntry.mastered) {
+      handleGenerateFresh(activeMistakeEntry.problem);
     } else {
       handleGenerateFresh();
     }
@@ -95,11 +128,12 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
       {/* Header */}
       <div className="section-header-row">
         <div>
-          <h1 className="page-heading">Grades, Topics & Difficulty</h1>
+          <h1 className="page-heading">Grades &amp; Topics Practice</h1>
           <p className="page-lead">
-            Start at <strong>Grade 4</strong> and climb smoothly up to <strong>Grade 8</strong> as
-            she masters each level — or browse all {PAST_PROBLEMS.length} authentic past AMC 8
-            questions by topic and difficulty.
+            Start at <strong>Grade 4</strong> and climb up to <strong>Grade 8</strong> at your own
+            weekly pace. Any missed question is automatically saved to{' '}
+            <strong>Mistake Coach</strong>, and you can generate unlimited{' '}
+            <strong>Similar Questions</strong> right away!
           </p>
         </div>
         <div className="header-progress-badge">
@@ -118,7 +152,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
         showAllOption
       />
 
-      {/* Topic Selector Cards (counts dynamically respect the selected grade!) */}
+      {/* Topic Selector Cards */}
       <div className="topic-grid">
         <button
           type="button"
@@ -126,6 +160,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
           onClick={() => {
             setSelectedTopic('all');
             setActiveProblem(null);
+            setActiveMistakeId(null);
           }}
         >
           <div className="topic-tile-top">
@@ -163,6 +198,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
               onClick={() => {
                 setSelectedTopic(t.id);
                 setActiveProblem(null);
+                setActiveMistakeId(null);
               }}
             >
               <div className="topic-tile-top">
@@ -232,7 +268,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
             <Sparkles size={15} />
             {selectedGrade === 'all'
               ? 'Generate Similar Question'
-              : `Generate Grade ${selectedGrade} Twin`}
+              : `Generate Grade ${selectedGrade} Similar Q`}
           </button>
         </div>
       </div>
@@ -241,29 +277,60 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
       {activeProblem ? (
         <div className="active-solver-wrap">
           <div className="solver-breadcrumb">
-            <button type="button" className="ghost-btn" onClick={() => setActiveProblem(null)}>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={() => {
+                setActiveProblem(null);
+                setActiveMistakeId(null);
+              }}
+            >
               ← Back to Question List ({filteredPast.length})
             </button>
-            <button type="button" className="ghost-btn" onClick={() => handleGenerateFresh()}>
-              <Shuffle size={14} /> New Question in This Filter
-            </button>
+
+            <div className="solver-right-actions">
+              {activeMistakeEntry && activeProblem.source === 'generated' && (
+                <span className="drill-progress-pill">
+                  <Target size={14} />
+                  {activeMistakeEntry.mastered ? (
+                    <span className="ok-text">Mistake Mastered ✓ (2/2)</span>
+                  ) : (
+                    <span>
+                      Similar Practice Streak: {activeMistakeEntry.twinStreak || 0} / 2 to master
+                    </span>
+                  )}
+                </span>
+              )}
+              <button type="button" className="ghost-btn" onClick={() => handleGenerateFresh(activeProblem)}>
+                <Shuffle size={14} /> New Similar Question
+              </button>
+            </div>
           </div>
+
           <ProblemCard
             problem={activeProblem}
             initialSelected={null}
             initialSubmitted={false}
-            onSubmitAnswer={onRecordAnswer}
+            onSubmitAnswer={handleAnswerInStudio}
             onGenerateSimilar={handleGenerateFresh}
+            onOpenMistakes={() => onNavigate('mistakes')}
             onNext={handleNextInStudio}
             nextLabel={
-              activeProblem.source === 'past' &&
-              filteredPast.findIndex((p) => p.id === activeProblem.id) === filteredPast.length - 1
-                ? `Generate Fresh Grade ${activeProblem.grade} Twin`
-                : 'Next Question'
+              activeProblem.source === 'generated' &&
+              activeMistakeEntry &&
+              !activeMistakeEntry.mastered
+                ? 'Next Similar Question'
+                : activeProblem.source === 'past' &&
+                    filteredPast.findIndex((p) => p.id === activeProblem.id) ===
+                      filteredPast.length - 1
+                  ? `Generate Fresh Grade ${activeProblem.grade} Similar Q`
+                  : 'Next Question'
             }
             badgeExtra={
               activeAttempt?.status === 'correct' ? (
                 <span className="meta-pill solved-pill">✓ Previously Solved</span>
+              ) : activeAttempt?.status === 'wrong' ? (
+                <span className="meta-pill missed-pill">In Mistake Coach</span>
               ) : null
             }
           />
@@ -276,14 +343,14 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
               <div className="infinite-banner-text">
                 <strong>You solved every past AMC 8 question in this filter!</strong>
                 <p>
-                  Keep practicing with unlimited freshly generated twins matched to{' '}
+                  Keep practicing with unlimited freshly generated Similar Questions matched to{' '}
                   {selectedGrade === 'all' ? 'your selected topic' : `Grade ${selectedGrade}`} — or
                   step up to the next grade!
                 </p>
               </div>
               <button type="button" className="amber-btn" onClick={() => handleGenerateFresh()}>
                 <Sparkles size={16} />
-                Generate Fresh Twin
+                Generate Similar Question
               </button>
             </div>
           )}
@@ -291,10 +358,10 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
           {filteredPast.length === 0 ? (
             <div className="empty-state-card">
               <Sparkles size={26} className="amber-icon" />
-              <h3>No past exam problems match this exact combination</h3>
+              <h3>No past exam problems match this exact filter</h3>
               <p>
-                Try switching the AMC Tier or Topic back to <strong>All</strong>, or generate a
-                brand-new verified similar problem right now!
+                Switch the AMC Tier or Topic back to <strong>All</strong>, or generate a brand-new
+                verified Similar Question right now!
               </p>
               <button type="button" className="amber-btn" onClick={() => handleGenerateFresh()}>
                 <Sparkles size={16} />
@@ -308,39 +375,58 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
                 const tMeta = TOPICS.find((t) => t.id === p.topic);
                 const gMeta = GRADES_BY_NUM[p.grade];
                 return (
-                  <button
+                  <div
                     key={p.id}
-                    type="button"
                     className={`bank-item-card ${att?.status === 'correct' ? 'is-solved' : att?.status === 'wrong' ? 'is-missed' : ''}`}
-                    onClick={() => setActiveProblem(p)}
                   >
-                    <div className="bank-item-top">
-                      <span className="bank-exam-tag">{p.examLabel}</span>
-                      <span
-                        className="bank-diff-tag"
-                        style={{ backgroundColor: gMeta?.bgTint, color: gMeta?.color }}
+                    <button
+                      type="button"
+                      className="bank-item-click"
+                      onClick={() => {
+                        setActiveProblem(p);
+                        setActiveMistakeId(att?.status === 'wrong' ? p.id : null);
+                      }}
+                    >
+                      <div className="bank-item-top">
+                        <span className="bank-exam-tag">{p.examLabel}</span>
+                        <span
+                          className="bank-diff-tag"
+                          style={{ backgroundColor: gMeta?.bgTint, color: gMeta?.color }}
+                        >
+                          {gMeta?.label}
+                        </span>
+                      </div>
+                      <div className="bank-item-title">{p.title}</div>
+                      <div className="bank-item-footer">
+                        <span className="bank-topic-tag" style={{ color: tMeta?.color }}>
+                          {tMeta?.shortName}
+                        </span>
+                        {att?.status === 'correct' && (
+                          <span className="status-chip ok">
+                            <CheckCircle2 size={14} /> Solved
+                          </span>
+                        )}
+                        {att?.status === 'wrong' && (
+                          <span className="status-chip bad">
+                            <XCircle size={14} /> Missed · Retry
+                          </span>
+                        )}
+                        {!att && <span className="status-chip new">Start →</span>}
+                      </div>
+                    </button>
+
+                    {att?.status === 'wrong' && (
+                      <button
+                        type="button"
+                        className="card-similar-strip"
+                        onClick={() => handleGenerateFresh(p)}
                       >
-                        {gMeta?.label}
-                      </span>
-                    </div>
-                    <div className="bank-item-title">{p.title}</div>
-                    <div className="bank-item-footer">
-                      <span className="bank-topic-tag" style={{ color: tMeta?.color }}>
-                        {tMeta?.shortName}
-                      </span>
-                      {att?.status === 'correct' && (
-                        <span className="status-chip ok">
-                          <CheckCircle2 size={14} /> Solved
-                        </span>
-                      )}
-                      {att?.status === 'wrong' && (
-                        <span className="status-chip bad">
-                          <XCircle size={14} /> Review
-                        </span>
-                      )}
-                      {!att && <span className="status-chip new">Start →</span>}
-                    </div>
-                  </button>
+                        <Sparkles size={13} />
+                        <span>Practice a Similar Question</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    )}
+                  </div>
                 );
               })}
 
@@ -356,7 +442,7 @@ export default function PracticeStudioView({ store, onSelectGrade, onRecordAnswe
                 <div className="bank-item-title">
                   {selectedGrade === 'all'
                     ? 'Generate a Fresh Similar Question'
-                    : `Generate a Fresh Grade ${selectedGrade} Twin`}
+                    : `Generate a Fresh Grade ${selectedGrade} Similar Q`}
                 </div>
                 <div className="bank-item-footer">
                   <span className="bank-topic-tag">New numbers &amp; verified solution</span>
