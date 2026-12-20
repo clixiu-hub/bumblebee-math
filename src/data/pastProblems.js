@@ -6,7 +6,9 @@
 // Every problem is linked via `skillId` to a matching parameterized generator
 // in `similarGenerator.js` so students can always practice unlimited twins.
 
-export const PAST_PROBLEMS = [
+import { getGradeForSkill } from './gradeMap.js';
+
+const RAW_PAST_PROBLEMS = [
   // =========================================================================
   // 1. ARITHMETIC & WORD PROBLEMS (10 problems: 5 Easy, 3 Medium, 2 Hard)
   // =========================================================================
@@ -1438,8 +1440,223 @@ export const PAST_PROBLEMS = [
       'The segment moves $\\Delta x = 3000$ right and $\\Delta y = 5000$ up. By the classic grid-diagonal formula, a segment with integer shifts $(\\Delta x, \\Delta y)$ enters $\\Delta x + \\Delta y - \\gcd(\\Delta x, \\Delta y)$ cells! Here $\\gcd(3000, 5000) = 1000$, so Rodrigo colors $3000 + 5000 - 1000 = 7000$ cells.',
     takeaway: 'Remember the golden grid-diagonal formula: a diagonal of a $p \\times q$ grid crosses $p + q - \\gcd(p, q)$ cells!',
   },
+
+  // =========================================================================
+  // EXTRA GRADE 4 & GRADE 5 AUTHENTIC PAST AMC 8 GEMS (2019 & 2020 AMC 8)
+  // =========================================================================
+  {
+    id: 'amc8-2020-03',
+    source: 'past',
+    examLabel: '2020 AMC 8 · #3',
+    year: 2020,
+    problemNumber: 3,
+    topic: 'arithmetic',
+    difficulty: 'easy',
+    skillId: 'arith_garden_harvest',
+    title: 'Carrie’s Strawberry Garden',
+    prompt:
+      'Carrie has a rectangular garden that measures $6$ feet by $8$ feet. She plants the entire garden with strawberry plants. Carrie is able to plant $4$ strawberry plants per square foot, and she harvests an average of $10$ strawberries per plant. How many strawberries can she expect to harvest?',
+    choices: ['$560$', '$960$', '$1120$', '$1920$', '$3840$'],
+    answerIndex: 3,
+    hints: [
+      'First find the area of the $6 \\times 8$ rectangular garden.',
+      'Multiply area ($48$) by $4$ plants per square foot, then multiply by $10$ strawberries per plant.',
+    ],
+    solution:
+      'The garden’s area is $6 \\times 8 = 48$ square feet. At $4$ plants per square foot, Carrie plants $48 \\times 4 = 192$ strawberry plants. At $10$ strawberries per plant, she harvests $192 \\times 10 = 1920$ strawberries.',
+    takeaway: 'Break multi-step word problems into a clear chain: Area $\\to$ Plants $\\to$ Berries.',
+  },
+  {
+    id: 'amc8-2019-01',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #1',
+    year: 2019,
+    problemNumber: 1,
+    topic: 'arithmetic',
+    difficulty: 'easy',
+    skillId: 'arith_sandwich_budget',
+    title: 'Ike and Mike’s Sandwich Shop',
+    prompt:
+      'Ike and Mike go into a sandwich shop with a total of $\\$30.00$ to spend. Sandwiches cost $\\$4.50$ each and soft drinks cost $\\$1.00$ each. Ike and Mike plan to buy as many sandwiches as they can, and use any remaining money to buy soft drinks. Counting both soft drinks and sandwiches, how many items will they buy?',
+    choices: ['$6$', '$7$', '$8$', '$9$', '$10$'],
+    answerIndex: 3,
+    hints: [
+      'Two sandwiches cost $\\$9.00$! How many pairs of sandwiches can you buy with $\\$30.00$?',
+      'They can buy $6$ sandwiches for $\\$27.00$. Spend the remaining $\\$3.00$ on $\\$1.00$ drinks, then add both counts!',
+    ],
+    solution:
+      'Since $2$ sandwiches cost $\\$9.00$, $6$ sandwiches cost $3 \\times \\$9.00 = \\$27.00$, leaving $\\$30.00 - \\$27.00 = \\$3.00$ (not enough for a $7$th sandwich). With $\\$3.00$ they buy $3$ soft drinks, for $6 + 3 = 9$ items in total.',
+    takeaway: 'Pair $\\$4.50$ into $\\$9.00$ to turn decimals into friendly whole-number mental math!',
+  },
+  {
+    id: 'amc8-2019-02',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #2',
+    year: 2019,
+    problemNumber: 2,
+    topic: 'geometry',
+    difficulty: 'easy',
+    skillId: 'geo_three_rectangles',
+    title: 'Three Identical Rectangles',
+    prompt:
+      'Three identical rectangles are put together to form rectangle $ABCD$, as shown in the figure below. Given that the length of the shorter side of each of the smaller rectangles is $5$ feet, what is the area in square feet of rectangle $ABCD$?',
+    diagram: { type: 'three-rectangles', shortSide: 5 },
+    choices: ['$45$', '$75$', '$100$', '$125$', '$150$'],
+    answerIndex: 4,
+    hints: [
+      'Look at the left side where two horizontal rectangles stack on top of each other: two short sides equal ONE long side!',
+      'So each small rectangle is $5$ ft by $10$ ft (area $50\\text{ ft}^2$). Multiply by $3$!',
+    ],
+    solution:
+      'The vertical side of the tall rectangle on the right matches two stacked short sides on the left, so the longer side of each small rectangle is $2 \\times 5 = 10$ feet. Thus $ABCD$ is $10 + 5 = 15$ feet wide and $10$ feet tall, giving an area of $15 \\times 10 = 150$ square feet.',
+    takeaway: 'Match shared edges in composite rectangles to unlock the missing side length right away!',
+  },
+  {
+    id: 'amc8-2019-03',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #3',
+    year: 2019,
+    problemNumber: 3,
+    topic: 'arithmetic',
+    difficulty: 'easy',
+    skillId: 'arith_order_fractions',
+    title: 'Ordering Close Fractions',
+    prompt:
+      'Which of the following is the correct order of the fractions $\\dfrac{15}{11}$, $\\dfrac{19}{15}$, and $\\dfrac{17}{13}$, from least to greatest?',
+    choices: [
+      '$\\dfrac{15}{11} < \\dfrac{17}{13} < \\dfrac{19}{15}$',
+      '$\\dfrac{15}{11} < \\dfrac{19}{15} < \\dfrac{17}{13}$',
+      '$\\dfrac{17}{13} < \\dfrac{19}{15} < \\dfrac{15}{11}$',
+      '$\\dfrac{19}{15} < \\dfrac{15}{11} < \\dfrac{17}{13}$',
+      '$\\dfrac{19}{15} < \\dfrac{17}{13} < \\dfrac{15}{11}$',
+    ],
+    answerIndex: 4,
+    hints: [
+      'Subtract $1$ from each fraction! What do all three leftover fractions have in common?',
+      'You get $\\frac{4}{11}$, $\\frac{4}{13}$, and $\\frac{4}{15}$. With the same numerator $4$, a bigger denominator means smaller pieces!',
+    ],
+    solution:
+      'Rewrite each fraction as a mixed number: $\\frac{15}{11} = 1 + \\frac{4}{11}$, $\\frac{17}{13} = 1 + \\frac{4}{13}$, and $\\frac{19}{15} = 1 + \\frac{4}{15}$. Since all three have numerator $4$, the largest denominator makes the smallest fraction: $\\frac{4}{15} < \\frac{4}{13} < \\frac{4}{11}$. Hence $\\frac{19}{15} < \\frac{17}{13} < \\frac{15}{11}$.',
+    takeaway: 'Convert improper fractions to mixed numbers before comparing—it often makes the numerators match!',
+  },
+  {
+    id: 'amc8-2019-07',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #7',
+    year: 2019,
+    problemNumber: 7,
+    topic: 'arithmetic',
+    difficulty: 'easy',
+    skillId: 'arith_min_test_score',
+    title: 'Shauna’s Five Math Tests',
+    prompt:
+      'Shauna takes five tests, each worth a maximum of $100$ points. Her scores on the first three tests are $76$, $94$, and $87$. In order to average $81$ for all five tests, what is the lowest score she could earn on one of the other two tests?',
+    choices: ['$48$', '$52$', '$66$', '$70$', '$74$'],
+    answerIndex: 0,
+    hints: [
+      'To average $81$ across $5$ tests, all five scores must add up to $5 \\times 81 = 405$.',
+      'To make one of the last two tests as LOW as possible, give Shauna the maximum score ($100$) on the other test!',
+    ],
+    solution:
+      'An average of $81$ on $5$ tests requires a total of $5 \\times 81 = 405$ points. To minimize one remaining test score, maximize the fourth test at $100$. Together, the four tests sum to $76 + 94 + 87 + 100 = 357$, so the lowest possible fifth score is $405 - 357 = 48$.',
+    takeaway: 'Average problems become easy addition/subtraction once you convert Average $\\to$ Total Sum.',
+  },
+  {
+    id: 'amc8-2019-08',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #8',
+    year: 2019,
+    problemNumber: 8,
+    topic: 'arithmetic',
+    difficulty: 'easy',
+    skillId: 'arith_successive_percent',
+    title: 'Gilda’s Bag of Marbles',
+    prompt:
+      'Gilda has a bag of marbles. She gives $20\\%$ of them to her friend Pedro. Then Gilda gives $10\\%$ of what is left to another friend, Ebony. Finally, Gilda gives $25\\%$ of what is now left in the bag to her brother Jimmy. What percentage of her original bag of marbles does Gilda have left for herself?',
+    choices: ['$20\\%$', '$33\\frac{1}{3}\\%$', '$38\\%$', '$45\\%$', '$54\\%$'],
+    answerIndex: 4,
+    hints: [
+      'Pretend Gilda starts with $100$ marbles so every percentage is a clean whole number!',
+      'Track what remains: $100 \\xrightarrow{-20\\%} 80 \\xrightarrow{-10\\%} 72 \\xrightarrow{-25\\%} ?$',
+    ],
+    solution:
+      'Suppose Gilda starts with $100$ marbles. Giving $20\\%$ to Pedro leaves $80$ marbles. Giving $10\\%$ of $80$ ($8$ marbles) to Ebony leaves $72$ marbles. Giving $25\\%$ ($\\frac{1}{4}$) of $72$ ($18$ marbles) to Jimmy leaves $72 - 18 = 54$ marbles, which is $54\\%$.',
+    takeaway: 'Start with $100$ on multi-step percentage problems—never just add the percentages!',
+  },
+  {
+    id: 'amc8-2019-11',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #11',
+    year: 2019,
+    problemNumber: 11,
+    topic: 'counting',
+    difficulty: 'medium',
+    skillId: 'cp_venn_only_one',
+    title: 'Math & Language Classes Venn',
+    prompt:
+      'The eighth grade class at Lincoln Middle School has $93$ students. Each student takes a math class or a foreign language class or both. There are $70$ eighth graders taking a math class, and there are $54$ eighth graders taking a foreign language class. How many eighth graders take **only** a math class and not a foreign language class?',
+    choices: ['$16$', '$23$', '$31$', '$39$', '$70$'],
+    answerIndex: 3,
+    hints: [
+      'Add $70 + 54 = 124$. The extra above $93$ tells you how many students take BOTH classes!',
+      'Subtract those $31$ "both" students from the $70$ math students to find "math only."',
+    ],
+    solution:
+      'Since $70 + 54 = 124$, exactly $124 - 93 = 31$ students were counted twice—meaning $31$ take both classes. Subtracting them from the $70$ math students leaves $70 - 31 = 39$ students taking only math.',
+    takeaway: 'Double-counted overlap $= |A| + |B| - |\\text{Total}|$; then subtract the overlap to find "only $A$."',
+  },
+  {
+    id: 'amc8-2019-13',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #13',
+    year: 2019,
+    problemNumber: 13,
+    topic: 'number-theory',
+    difficulty: 'medium',
+    skillId: 'nt_two_digit_palindromes',
+    title: 'Sum of Three 2-Digit Palindromes',
+    prompt:
+      'A *palindrome* is a number that has the same value when read from left to right or from right to left (for example, $12321$). Let $N$ be the least three-digit integer which is **not** a palindrome but which is the sum of three **distinct** two-digit palindromes. What is the sum of the digits of $N$?',
+    choices: ['$2$', '$3$', '$4$', '$5$', '$6$'],
+    answerIndex: 0,
+    hints: [
+      'Every two-digit palindrome ($11, 22, 33, \\dots, 99$) is a multiple of $11$!',
+      'Therefore $N$ must also be a multiple of $11$. What is the very first three-digit multiple of $11$?',
+    ],
+    solution:
+      'All two-digit palindromes are multiples of $11$, so any sum of them is also a multiple of $11$. The smallest three-digit multiple of $11$ is $110$, which is NOT a palindrome and can be formed as $11 + 22 + 77 = 110$. Thus $N = 110$, and its digit sum is $1 + 1 + 0 = 2$.',
+    takeaway: 'Every $2$-digit palindrome is a multiple of $11$—look for hidden multiples!',
+  },
+  {
+    id: 'amc8-2019-14',
+    source: 'past',
+    examLabel: '2019 AMC 8 · #14',
+    year: 2019,
+    problemNumber: 14,
+    topic: 'logic',
+    difficulty: 'medium',
+    skillId: 'logic_calendar_coupons',
+    title: 'Isabella’s Ice Cream Coupons',
+    prompt:
+      'Isabella has $6$ coupons that can be redeemed for free ice cream cones at Pete’s Sweet Treats. She decides to redeem one every $10$ days until she has used them all. Pete’s is closed on Sundays, and as she circles the $6$ dates on her calendar, she realizes that **no** circled date falls on a Sunday. On what day of the week does Isabella redeem her **first** coupon?',
+    choices: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    answerIndex: 2,
+    hints: [
+      'Every $10$ days is $1$ week plus $3$ days, so each coupon moves forward $3$ weekdays!',
+      'Trace $6$ jumps of $+3$ days modulo $7$: $0, 3, 6, 2, 5, 1$. Notice which single weekday ($4$ days after start) gets skipped!',
+    ],
+    solution:
+      'Since $10 = 7 + 3$, each coupon lands $3$ weekdays after the previous one. Numbering her start day as $0$, her $6$ coupons fall on days $0, 3, 6, 2, 5,$ and $1$ modulo $7$. The ONLY skipped weekday is day $4$ (four days after she starts). Since Sunday is the skipped day, counting $4$ days back from Sunday lands on Wednesday.',
+    takeaway: 'On calendar puzzles, reduce day intervals modulo $7$ ($10 \\equiv 3 \\pmod{7}$) to trace weekdays effortlessly!',
+  },
 ];
+
+export const PAST_PROBLEMS = RAW_PAST_PROBLEMS.map((p) => ({
+  ...p,
+  grade: getGradeForSkill(p.skillId, p.difficulty),
+}));
 
 export const PAST_PROBLEMS_BY_ID = Object.fromEntries(
   PAST_PROBLEMS.map((p) => [p.id, p])
 );
+

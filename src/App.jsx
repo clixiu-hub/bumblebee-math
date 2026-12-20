@@ -7,12 +7,14 @@ import {
   Star,
   Download,
   Upload,
+  GraduationCap,
 } from 'lucide-react';
 import DailyBuzzView from './components/DailyBuzzView';
 import PracticeStudioView from './components/PracticeStudioView';
 import MistakeCoachView from './components/MistakeCoachView';
 import MockExamView from './components/MockExamView';
 import { loadStore, saveStore } from './utils/storage';
+import { GRADES_BY_NUM } from './data/taxonomy';
 
 const VALID_VIEWS = ['daily', 'practice', 'mistakes', 'mock'];
 
@@ -58,6 +60,20 @@ export default function App() {
     setTimeout(() => setToast(null), 2600);
   }, []);
 
+  const handleSelectGrade = useCallback(
+    (nextGrade) => {
+      const g = Number(nextGrade);
+      if (g < 4 || g > 8) return;
+      setStore((prev) => {
+        if (prev.currentGrade === g) return prev;
+        return { ...prev, currentGrade: g };
+      });
+      const meta = GRADES_BY_NUM[g];
+      showToast(`Switched active level to ${meta.label} · ${meta.title}`);
+    },
+    [showToast]
+  );
+
   const handleRecordAnswer = useCallback((problem, selectedIndex, isCorrect) => {
     setStore((prev) => {
       const existing = prev.attempts[problem.id];
@@ -71,6 +87,7 @@ export default function App() {
           selectedIndex,
           topic: problem.topic,
           difficulty: problem.difficulty,
+          grade: problem.grade || 4,
           skillId: problem.skillId,
           source: problem.source,
           examLabel: problem.examLabel,
@@ -79,7 +96,6 @@ export default function App() {
         },
       };
 
-      // Update Mistake Coach automatically if wrong
       let nextMistakes = [...prev.mistakes];
       if (!isCorrect) {
         const mistakeKey = problem.basedOnId || problem.id;
@@ -138,16 +154,16 @@ export default function App() {
     });
   }, []);
 
-  const handleSaveDailySet = useCallback((dateKey, payload) => {
+  const handleSaveDailySet = useCallback((dailyKey, payload) => {
     setStore((prev) => {
-      const wasDone = Boolean(prev.dailySets?.[dateKey]?.completed);
+      const wasDone = Boolean(prev.dailySets?.[dailyKey]?.completed);
       const bonus = payload.completed && !wasDone ? 5 : 0;
       return {
         ...prev,
         honeyStars: prev.honeyStars + bonus,
         dailySets: {
           ...prev.dailySets,
-          [dateKey]: payload,
+          [dailyKey]: payload,
         },
       };
     });
@@ -194,6 +210,7 @@ export default function App() {
   };
 
   const activeMistakeCount = (store.mistakes || []).filter((m) => !m.mastered).length;
+  const currentGradeMeta = GRADES_BY_NUM[store.currentGrade || 4];
 
   return (
     <div className="app-shell">
@@ -232,7 +249,7 @@ export default function App() {
               onClick={() => navigate('practice')}
             >
               <LayoutGrid size={16} />
-              <span>Topics & Levels</span>
+              <span>Grades &amp; Topics</span>
             </button>
             <button
               type="button"
@@ -258,6 +275,20 @@ export default function App() {
           </nav>
 
           <div className="header-right">
+            <button
+              type="button"
+              className="grade-header-pill"
+              title="Active grade level — click to explore Grades 4–8"
+              onClick={() => navigate('practice')}
+              style={{
+                backgroundColor: currentGradeMeta?.bgTint,
+                color: currentGradeMeta?.color,
+                borderColor: currentGradeMeta?.borderTint,
+              }}
+            >
+              <GraduationCap size={15} />
+              <span>{currentGradeMeta?.label}</span>
+            </button>
             <div className="honey-star-pill" title="Honey Stars earned">
               <Star size={15} fill="currentColor" />
               <span>{store.honeyStars}</span>
@@ -270,13 +301,18 @@ export default function App() {
         {view === 'daily' && (
           <DailyBuzzView
             store={store}
+            onSelectGrade={handleSelectGrade}
             onRecordAnswer={handleRecordAnswer}
             onSaveDailySet={handleSaveDailySet}
             onNavigate={navigate}
           />
         )}
         {view === 'practice' && (
-          <PracticeStudioView store={store} onRecordAnswer={handleRecordAnswer} />
+          <PracticeStudioView
+            store={store}
+            onSelectGrade={handleSelectGrade}
+            onRecordAnswer={handleRecordAnswer}
+          />
         )}
         {view === 'mistakes' && (
           <MistakeCoachView
@@ -298,8 +334,8 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <div className="footer-note">
-            Bumble Bee Math · AMC 8 Studio — Past AMC 8 problems (2020–2024) &amp; verified Similar
-            Twin generator. Progress saves automatically in this browser.
+            Bumble Bee Math · AMC 8 Studio — 71 past AMC 8 problems (2019–2024) grouped by Grades
+            4–8 &amp; verified Similar Twin generator. Progress saves locally in this browser.
           </div>
           <div className="footer-actions">
             <button type="button" className="footer-link-btn" onClick={handleExportProgress}>

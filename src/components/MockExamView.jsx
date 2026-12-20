@@ -17,9 +17,9 @@ import Scratchpad from './Scratchpad';
 import ProblemCard from './ProblemCard';
 import { PAST_PROBLEMS } from '../data/pastProblems';
 import { generateForFilter, generateSimilarProblem } from '../data/similarGenerator';
-import { TOPICS_BY_ID, DIFFICULTIES_BY_ID, CHOICE_LETTERS } from '../data/taxonomy';
+import { TOPICS_BY_ID, DIFFICULTIES_BY_ID, GRADES_BY_NUM, CHOICE_LETTERS } from '../data/taxonomy';
 
-function buildMockPaper(mode) {
+function buildMockPaper(mode, currentGrade = 4) {
   const shuffleArr = (arr) => {
     const c = [...arr];
     for (let i = c.length - 1; i > 0; i--) {
@@ -36,6 +36,21 @@ function buildMockPaper(mode) {
     }
     return list;
   };
+
+  if (mode === 'grade-mini') {
+    const g = Number(currentGrade) || 4;
+    const pool = shuffleArr(PAST_PROBLEMS.filter((p) => p.grade === g));
+    const list = pool.slice(0, 8);
+    while (list.length < 8) {
+      list.push(generateForFilter({ grade: g }));
+    }
+    return {
+      mode: 'grade-mini',
+      title: `Grade ${g} Mini-Mock (8 Questions)`,
+      durationSec: 15 * 60,
+      questions: list,
+    };
+  }
 
   if (mode === 'sprint') {
     // 10 questions: 4 Easy (#1-4), 4 Medium (#5-8), 2 Hard (#9-10) — 16 minutes
@@ -97,7 +112,7 @@ export default function MockExamView({ store, onRecordAnswer, onSaveMockResult }
   }, [secondsLeft, phase]);
 
   const startExam = (mode) => {
-    const newPaper = buildMockPaper(mode);
+    const newPaper = buildMockPaper(mode, store.currentGrade || 4);
     setPaper(newPaper);
     setIdx(0);
     setAnswers({});
@@ -144,37 +159,56 @@ export default function MockExamView({ store, onRecordAnswer, onSaveMockResult }
 
   if (phase === 'lobby') {
     const history = store.mockHistory || [];
+    const g = store.currentGrade || 4;
+    const gMeta = GRADES_BY_NUM[g];
     return (
       <section className="studio-section">
         <div className="section-header-row">
           <div>
             <h1 className="page-heading">Timed AMC 8 Mock Exam</h1>
             <p className="page-lead">
-              Real AMC 8 exams have 25 questions in 40 minutes with no penalty for guessing. Choose a
-              quick sprint or a full realistic exam simulation.
+              Start gently with a <strong>Grade {g} Mini-Mock</strong> right at her level, or try a
+              10-question Sprint or the full 25-question (40-minute) AMC 8 exam whenever she’s ready!
             </p>
           </div>
         </div>
 
         <div className="mock-mode-grid">
           <div className="mock-mode-card">
-            <div className="mock-mode-badge green">Recommended Warm-Up</div>
+            <div className="mock-mode-badge green">Best for {gMeta?.label}</div>
+            <h2>{gMeta?.label} Mini-Mock</h2>
+            <p>
+              8 real {gMeta?.label}-level AMC 8 questions in 15 minutes — gentle timed practice
+              without scary 8th-grade topics yet!
+            </p>
+            <button
+              type="button"
+              id="start-grade-mini-mock"
+              className="primary-btn"
+              onClick={() => startExam('grade-mini')}
+            >
+              <Play size={16} /> Start {gMeta?.label} Mini-Mock
+            </button>
+          </div>
+
+          <div className="mock-mode-card">
+            <div className="mock-mode-badge amber">Mixed Challenge</div>
             <h2>10-Question Sprint</h2>
             <p>
-              4 Warm-Up (#1–4), 4 Core (#5–8), and 2 Challenge (#9–10) questions in 16 minutes. Great
-              for weekday evening practice!
+              4 Warm-Up (#1–4), 4 Core (#5–8), and 2 Challenge (#9–10) questions in 16 minutes
+              across all grades.
             </p>
-            <button type="button" className="primary-btn" onClick={() => startExam('sprint')}>
+            <button type="button" className="secondary-btn" onClick={() => startExam('sprint')}>
               <Play size={16} /> Start 10-Question Sprint
             </button>
           </div>
 
           <div className="mock-mode-card">
-            <div className="mock-mode-badge amber">Official Pacing</div>
+            <div className="mock-mode-badge amber">Official AMC 8 Exam</div>
             <h2>Full 25-Question AMC 8</h2>
             <p>
               10 Warm-Up (#1–10), 8 Core (#11–18), and 7 Challenge (#19–25) questions in 40 minutes —
-              exact AMC 8 difficulty progression!
+              exact official AMC 8 test experience!
             </p>
             <button type="button" className="amber-btn" onClick={() => startExam('full')}>
               <Play size={16} /> Start Full 25-Question Mock

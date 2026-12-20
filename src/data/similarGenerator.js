@@ -1,29 +1,28 @@
 import { createRng, pick } from './generators/helpers.js';
 import { GENERATORS_PART_A } from './generators/partA.js';
 import { GENERATORS_PART_B } from './generators/partB.js';
+import { GENERATORS_GRADE45 } from './generators/grade45.js';
 import { PAST_PROBLEMS } from './pastProblems.js';
+import { getGradeForSkill } from './gradeMap.js';
 
 export const ALL_GENERATORS = {
   ...GENERATORS_PART_A,
   ...GENERATORS_PART_B,
+  ...GENERATORS_GRADE45,
 };
 
-// Map (topic, difficulty) -> list of skillIds so we can generate fresh problems
-// whenever a student runs out of past exam questions in ANY category & level!
-const SKILLS_BY_TOPIC_DIFF = {};
-for (const p of PAST_PROBLEMS) {
-  if (!ALL_GENERATORS[p.skillId]) continue;
-  const key = `${p.topic}|${p.difficulty}`;
-  if (!SKILLS_BY_TOPIC_DIFF[key]) SKILLS_BY_TOPIC_DIFF[key] = new Set();
-  SKILLS_BY_TOPIC_DIFF[key].add(p.skillId);
-
-  const topicKey = `${p.topic}|all`;
-  if (!SKILLS_BY_TOPIC_DIFF[topicKey]) SKILLS_BY_TOPIC_DIFF[topicKey] = new Set();
-  SKILLS_BY_TOPIC_DIFF[topicKey].add(p.skillId);
-
-  const diffKey = `all|${p.difficulty}`;
-  if (!SKILLS_BY_TOPIC_DIFF[diffKey]) SKILLS_BY_TOPIC_DIFF[diffKey] = new Set();
-  SKILLS_BY_TOPIC_DIFF[diffKey].add(p.skillId);
+// Map (grade, topic, difficulty) -> list of skillIds so we can generate fresh problems
+// whenever a student runs out of past exam questions in ANY grade, topic, or difficulty!
+function getMatchingSkills({ grade = 'all', topic = 'all', difficulty = 'all' } = {}) {
+  const matched = new Set();
+  for (const p of PAST_PROBLEMS) {
+    if (!ALL_GENERATORS[p.skillId]) continue;
+    if (grade !== 'all' && p.grade !== Number(grade)) continue;
+    if (topic !== 'all' && p.topic !== topic) continue;
+    if (difficulty !== 'all' && p.difficulty !== difficulty) continue;
+    matched.add(p.skillId);
+  }
+  return [...matched];
 }
 
 let genCounter = 0;
@@ -41,7 +40,6 @@ export function generateSimilarProblem(sourceOrSkill, options = {}) {
   }
 
   const seed = options.seed ?? ((Date.now() + ++genCounter * 7919 + Math.floor(Math.random() * 1e6)) >>> 0);
-  // Try up to 4 times to avoid generating the exact same prompt text as the source problem
   let generated = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     const rng = createRng(seed + attempt * 104729);
@@ -63,17 +61,28 @@ export function generateSimilarProblem(sourceOrSkill, options = {}) {
     problemNumber: null,
     basedOnId: isObj ? sourceOrSkill.basedOnId || sourceOrSkill.id : null,
     skillId,
+    grade: getGradeForSkill(skillId, generated.difficulty),
     ...generated,
   };
 }
 
 /**
- * Generates a fresh practice problem matching the chosen topic and difficulty filter.
- * Used seamlessly when a student finishes all past exam questions in a category!
+ * Generates a fresh practice problem matching the chosen grade, topic, and difficulty filter.
+ * Gracefully relaxes difficulty/topic if an exact triple has no matching skill, while preserving grade first!
  */
-export function generateForFilter({ topic = 'all', difficulty = 'all', avoidSkillId = null } = {}) {
-  const key = `${topic}|${difficulty}`;
-  let pool = SKILLS_BY_TOPIC_DIFF[key] ? [...SKILLS_BY_TOPIC_DIFF[key]] : [];
+export function generateForFilter({
+  grade = 'all',
+  topic = 'all',
+  difficulty = 'all',
+  avoidSkillId = null,
+} = {}) {
+  let pool = getMatchingSkills({ grade, topic, difficulty });
+  if (pool.length === 0 && difficulty !== 'all') {
+    pool = getMatchingSkills({ grade, topic, difficulty: 'all' });
+  }
+  if (pool.length === 0 && topic !== 'all') {
+    pool = getMatchingSkills({ grade, topic: 'all', difficulty: 'all' });
+  }
   if (pool.length === 0) {
     pool = Object.keys(ALL_GENERATORS);
   }

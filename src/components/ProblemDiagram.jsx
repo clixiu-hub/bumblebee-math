@@ -633,6 +633,40 @@ export default function ProblemDiagram({ diagram }) {
       );
     }
 
+    case 'three-rectangles': {
+      const s = diagram.shortSide || 5;
+      // Big rectangle ABCD: 2 stacked horizontal (2s x s) on left, 1 vertical (s x 2s) on right
+      const unit = 56;
+      const ox = 44;
+      const oy = 30;
+      const totalW = 3 * unit;
+      const totalH = 2 * unit;
+      return (
+        <figure className="problem-diagram" aria-label="Three identical rectangles forming rectangle ABCD">
+          <svg viewBox="0 0 265 182" width="248" height="170">
+            {/* Top-left horizontal rectangle */}
+            <rect x={ox} y={oy} width={2 * unit} height={unit} fill={GREEN_SOFT} stroke={INK} strokeWidth="2" />
+            {/* Bottom-left horizontal rectangle */}
+            <rect x={ox} y={oy + unit} width={2 * unit} height={unit} fill={AMBER_SOFT} stroke={INK} strokeWidth="2" />
+            {/* Right vertical rectangle */}
+            <rect x={ox + 2 * unit} y={oy} width={unit} height={2 * unit} fill={TERRACOTTA_SOFT} stroke={INK} strokeWidth="2" />
+            {/* Corner labels A, B, C, D */}
+            <text x={ox - 12} y={oy + 4} fontSize="13" fontWeight="800" fill={INK}>A</text>
+            <text x={ox + totalW + 7} y={oy + 4} fontSize="13" fontWeight="800" fill={INK}>B</text>
+            <text x={ox + totalW + 7} y={oy + totalH + 6} fontSize="13" fontWeight="800" fill={INK}>C</text>
+            <text x={ox - 12} y={oy + totalH + 6} fontSize="13" fontWeight="800" fill={INK}>D</text>
+            {/* Short side labels */}
+            <text x={ox - 14} y={oy + unit / 2 + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={GREEN}>{s}</text>
+            <text x={ox - 14} y={oy + 1.5 * unit + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={AMBER}>{s}</text>
+            <text x={ox + 2.5 * unit} y={oy - 9} textAnchor="middle" fontSize="12" fontWeight="700" fill={TERRACOTTA}>{s} ft</text>
+            <text x={ox + totalW / 2} y={oy + totalH + 26} textAnchor="middle" fontSize="11.5" fontWeight="600" fill={MUTED}>
+              3 identical rectangles · short side = {s} ft
+            </text>
+          </svg>
+        </figure>
+      );
+    }
+
     default:
       return null;
   }

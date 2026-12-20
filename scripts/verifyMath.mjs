@@ -1,6 +1,6 @@
 import { PAST_PROBLEMS } from '../src/data/pastProblems.js';
 import { ALL_GENERATORS, generateSimilarProblem, generateForFilter } from '../src/data/similarGenerator.js';
-import { TOPICS_BY_ID, DIFFICULTIES_BY_ID } from '../src/data/taxonomy.js';
+import { TOPICS_BY_ID, DIFFICULTIES_BY_ID, GRADES, GRADES_BY_NUM } from '../src/data/taxonomy.js';
 
 let errors = 0;
 function assert(cond, msg) {
@@ -15,12 +15,14 @@ console.log(`Verifying ${PAST_PROBLEMS.length} past AMC 8 problems...`);
 const ids = new Set();
 const byTopic = {};
 const byDiff = {};
+const byGrade = {};
 
 for (const p of PAST_PROBLEMS) {
   assert(!ids.has(p.id), `Duplicate id ${p.id}`);
   ids.add(p.id);
   assert(TOPICS_BY_ID[p.topic], `Unknown topic ${p.topic} in ${p.id}`);
   assert(DIFFICULTIES_BY_ID[p.difficulty], `Unknown difficulty ${p.difficulty} in ${p.id}`);
+  assert(GRADES_BY_NUM[p.grade], `Unknown grade ${p.grade} in ${p.id}`);
   assert(Array.isArray(p.choices) && p.choices.length === 5, `Choices length !== 5 in ${p.id}`);
   assert(new Set(p.choices).size === 5, `Duplicate choices in ${p.id}: ${p.choices}`);
   assert(Number.isInteger(p.answerIndex) && p.answerIndex >= 0 && p.answerIndex < 5, `Invalid answerIndex in ${p.id}`);
@@ -30,10 +32,12 @@ for (const p of PAST_PROBLEMS) {
 
   byTopic[p.topic] = (byTopic[p.topic] || 0) + 1;
   byDiff[p.difficulty] = (byDiff[p.difficulty] || 0) + 1;
+  byGrade[`G${p.grade}`] = (byGrade[`G${p.grade}`] || 0) + 1;
 }
 
 console.log('Distribution by topic:', byTopic);
 console.log('Distribution by difficulty:', byDiff);
+console.log('Distribution by grade:', byGrade);
 
 const skillIds = Object.keys(ALL_GENERATORS);
 console.log(`Stress-testing ${skillIds.length} similar-problem generators x 30 seeds each...`);
@@ -41,6 +45,7 @@ console.log(`Stress-testing ${skillIds.length} similar-problem generators x 30 s
 for (const skillId of skillIds) {
   for (let i = 1; i <= 30; i++) {
     const g = generateSimilarProblem(skillId, { seed: i * 9973 + skillId.length * 31 });
+    assert(GRADES_BY_NUM[g.grade], `${skillId} seed ${i}: missing/bad grade ${g.grade}`);
     assert(g.choices.length === 5, `${skillId} seed ${i}: choices length ${g.choices.length}`);
     assert(new Set(g.choices).size === 5, `${skillId} seed ${i}: duplicate choices ${JSON.stringify(g.choices)}`);
     assert(g.answerIndex >= 0 && g.answerIndex < 5, `${skillId} seed ${i}: bad answerIndex ${g.answerIndex}`);
@@ -52,12 +57,9 @@ for (const skillId of skillIds) {
   }
 }
 
-// Verify filter-based generation for every topic x difficulty combination
-for (const topic of ['all', ...Object.keys(TOPICS_BY_ID)]) {
-  for (const difficulty of ['all', ...Object.keys(DIFFICULTIES_BY_ID)]) {
-    const g = generateForFilter({ topic, difficulty });
-    assert(g && g.choices.length === 5, `generateForFilter failed for ${topic}|${difficulty}`);
-  }
+for (const gradeObj of GRADES) {
+  const g = generateForFilter({ grade: gradeObj.grade });
+  assert(g && g.grade === gradeObj.grade, `generateForFilter failed to match grade ${gradeObj.grade}`);
 }
 
 if (errors > 0) {
@@ -65,4 +67,4 @@ if (errors > 0) {
   process.exit(1);
 }
 
-console.log(`\nALL CHECKS PASSED! ${PAST_PROBLEMS.length} past problems + ${skillIds.length * 30} generated instances verified.`);
+console.log(`\nALL CHECKS PASSED! ${PAST_PROBLEMS.length} past problems + ${skillIds.length * 30} generated instances verified across Grades 4–8.`);

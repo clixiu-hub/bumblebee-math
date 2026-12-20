@@ -1,3 +1,68 @@
+export const GRADES = [
+  {
+    grade: 4,
+    id: 'g4',
+    label: 'Grade 4',
+    title: 'Seedling',
+    cnLabel: '四年级起步',
+    passTarget: 8,
+    summary: 'Whole numbers, money, equal sharing, area of rectangles/squares, patterns & friendly logic.',
+    color: '#2b6751',
+    bgTint: '#ebf3ee',
+    borderTint: 'rgba(43, 103, 81, 0.28)',
+  },
+  {
+    grade: 5,
+    id: 'g5',
+    label: 'Grade 5',
+    title: 'Explorer',
+    cnLabel: '五年级进阶',
+    passTarget: 8,
+    summary: 'Fractions, decimals, percentages, factors, 3D cubes, Venn diagrams, calendars & simple counting.',
+    color: '#34736c',
+    bgTint: '#e7f2f0',
+    borderTint: 'rgba(52, 115, 108, 0.28)',
+  },
+  {
+    grade: 6,
+    id: 'g6',
+    label: 'Grade 6',
+    title: 'Builder',
+    cnLabel: '六年级筑基',
+    passTarget: 8,
+    summary: 'Ratios, proportions, unit rates, prime factorization, coordinates & linear equations.',
+    color: '#b87a1e',
+    bgTint: '#fbf3e2',
+    borderTint: 'rgba(184, 122, 30, 0.28)',
+  },
+  {
+    grade: 7,
+    id: 'g7',
+    label: 'Grade 7',
+    title: 'Challenger',
+    cnLabel: '七年级冲刺',
+    passTarget: 8,
+    summary: 'Circle sectors, casework, Catalan paths, parity, systems of averages & telescoping sums.',
+    color: '#b55d28',
+    bgTint: '#fbf0e6',
+    borderTint: 'rgba(181, 93, 40, 0.28)',
+  },
+  {
+    grade: 8,
+    id: 'g8',
+    label: 'Grade 8',
+    title: 'AMC 8 Master',
+    cnLabel: '八年级高阶',
+    passTarget: 8,
+    summary: 'Pythagorean theorem, 3D geometry, special triangles, inclusion-exclusion & competition stretch.',
+    color: '#be4f38',
+    bgTint: '#fbefe9',
+    borderTint: 'rgba(190, 79, 56, 0.28)',
+  },
+];
+
+export const GRADES_BY_NUM = Object.fromEntries(GRADES.map((g) => [g.grade, g]));
+
 export const TOPICS = [
   {
     id: 'arithmetic',

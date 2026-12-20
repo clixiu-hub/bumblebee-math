@@ -13,7 +13,7 @@ import {
 import MathText from './MathText';
 import ProblemDiagram from './ProblemDiagram';
 import Scratchpad from './Scratchpad';
-import { TOPICS_BY_ID, DIFFICULTIES_BY_ID, CHOICE_LETTERS } from '../data/taxonomy';
+import { TOPICS_BY_ID, DIFFICULTIES_BY_ID, GRADES_BY_NUM, CHOICE_LETTERS } from '../data/taxonomy';
 
 export default function ProblemCard({
   problem,
@@ -43,6 +43,7 @@ export default function ProblemCard({
 
   const topicMeta = TOPICS_BY_ID[problem.topic];
   const diffMeta = DIFFICULTIES_BY_ID[problem.difficulty];
+  const gradeMeta = GRADES_BY_NUM[problem.grade];
   const isCorrect = submitted && selected === problem.answerIndex;
   const isWrong = submitted && selected !== problem.answerIndex;
 
@@ -64,6 +65,18 @@ export default function ProblemCard({
       {/* Top Meta Bar */}
       <div className="problem-meta-row">
         <div className="problem-badges">
+          {gradeMeta && (
+            <span
+              className="meta-pill grade-pill"
+              style={{
+                backgroundColor: gradeMeta.bgTint,
+                color: gradeMeta.color,
+                borderColor: gradeMeta.borderTint,
+              }}
+            >
+              {gradeMeta.label} · {gradeMeta.title}
+            </span>
+          )}
           <span
             className="meta-pill"
             style={{
