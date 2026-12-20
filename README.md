@@ -1,6 +1,6 @@
-# Bumble Bee Math · AMC 8 Studio
+# Bumblebee Math · AMC 8 Studio
 
-An interactive AMC 8 math competition preparation web app (sister studio to **Bumble Bee Chinese Studio / `yuwen-studio`**).
+An interactive AMC 8 math competition preparation web app (sister studio to **Bumblebee Chinese Studio / `yuwen-studio`**).
 
 ## Features
 

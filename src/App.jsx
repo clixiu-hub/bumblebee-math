@@ -223,11 +223,11 @@ export default function App() {
           >
             <img
               src="./apple-touch-icon.png"
-              alt="Bumble Bee Math mascot"
+              alt="Bumblebee Math mascot"
               className="brand-avatar"
             />
             <div className="brand-text">
-              <div className="brand-title">Bumble Bee Math</div>
+              <div className="brand-title">Bumblebee Math</div>
               <div className="brand-sub">AMC 8 Studio · 小蜜蜂数学书屋</div>
             </div>
           </button>
@@ -318,7 +318,7 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <div className="footer-note">
-            Bumble Bee Math · AMC 8 Studio — 71 past AMC 8 problems (2019–2024) grouped by Grades
+            Bumblebee Math · AMC 8 Studio — 71 past AMC 8 problems (2019–2024) grouped by Grades
             4–8 &amp; verified Similar Question generator. Progress saves automatically in this
             browser.
           </div>
